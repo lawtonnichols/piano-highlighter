@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Piano Listener</title>
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<!-- Markup only. Behaviour lives in js/ (see README.md). Element ids here are looked up by js/ui.js. -->
+<canvas id="c"></canvas>
+<div id="rot">Rotate your phone to landscape for the best view</div>
+<div id="bar" class="h">
+ <button class="ib" id="bHl" title="Setup highlights"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18c1.5 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 003-3c0-6-4-11-8-11z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7" r="1"/><circle cx="16" cy="8" r="1"/></svg></button>
+ <button class="ib" id="bSt" title="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>
+ <button class="ib" id="bZ" title="Reset zoom"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M8 11h6"/></svg></button>
+ <button class="ib" id="bFs" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div class="pnl" id="pHl">
+ <h3>Setup highlights</h3>
+ <div class="seg"><button id="mK" class="on">Single key</button><button id="mN">Every matching note</button></div>
+ <small>Pick a color, then tap keys. Tap with the eraser to remove.</small>
+ <div class="sw" id="sw"></div>
+ <button id="clr" style="width:100%">Clear all highlights</button>
+ <div id="list" style="margin-top:10px"></div>
+</div>
+<div class="pnl" id="pSt">
+ <h3>Settings</h3>
+ <label>A4 frequency (Hz) <input type="number" id="a4" min="400" max="480" step="0.1"></label>
+ <small>Play a single note to see how your piano compares. Set A4 to the value shown below so notes are recognized correctly.</small>
+ <div id="big">–</div><div id="mt"><div id="nd"></div></div><small id="hz">Listening for a clear note…</small>
+ <label>Note detection engine (reloads the page) <select id="eng" style="font:inherit;padding:6px;border-radius:8px;background:#0f1115;color:#e8eaf0;border:1px solid #3a4150;width:100%"></select></label>
+ <label>Note confidence (higher = fewer stray notes)<input type="range" id="mlth" min="15" max="80"></label>
+ <small id="mls">Model not loaded yet.</small>
+</div>
+<div id="start"><div><p style="max-width:320px;margin:0 auto 20px">Allow the microphone so the app can see which keys you play.</p><button id="go">Start listening</button><p><small><a href="#" id="skip" style="color:#9aa3b5">Continue without microphone</a></small></p></div></div>
+<!-- ML libraries (TensorFlow.js / Magenta) are loaded on demand by the selected detector, see js/detectors/. -->
+<script type="module" src="js/main.js"></script>
+</body></html>
