@@ -12,7 +12,7 @@ import { NOTE_NAMES, noteName } from './music.js';
 const $ = id => document.getElementById(id);
 
 export class Ui {
-  /** @param {Config} config  @param {{onStart:()=>Promise, onResetZoom:()=>void, engines:[string,string][]}} cb  engines = [id, label] pairs */
+  /** @param {Config} config  @param {{onStart:()=>Promise, onResetZoom:()=>void}} cb */
   constructor(config, cb) {
     this.config = config; this.cb = cb;
     this.highlightMode = false; this.single = true; this.color = HIGHLIGHT_COLORS[4];
@@ -51,9 +51,7 @@ export class Ui {
     $('go').onclick = async () => { await this.cb.onStart(); begin(); };
     $('skip').onclick = e => { e.preventDefault(); begin(); };
     addEventListener('keydown', e => { if (e.key === 'Escape') this._closePanels(); });
-    const eng = $('eng'); this.cb.engines.forEach(([id, label]) => eng.add(new Option(label, id))); eng.value = c.engine;
-    $('wk').checked = c.useWorker; $('wk').onchange = () => { c.setUseWorker($('wk').checked); location.reload(); };
-    eng.onchange = () => { c.setEngine(eng.value); location.reload(); };   // engines bring their own ML libraries, so reload
+    $('wk').checked = c.useWorker; $('wk').onchange = () => { c.setUseWorker($('wk').checked); location.reload(); };   // the detector picks its thread at load
   }
 
   // ---- highlight panel

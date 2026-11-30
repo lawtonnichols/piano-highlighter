@@ -10,14 +10,13 @@
  * TO WRITE A NEW ENGINE: extend this class, call super(config, mic, {name, everyMs}) and implement
  *   async _load()    load libraries/model (throw on failure; set this.setupHelp to a hint for the user)
  *   async _detect()  return a Set of MIDI notes for the most recent audio; use this.audioWindow(rate, n)
- * then register it in detectors/index.js. Silence skipping, busy-guarding, timing, errors and A4 compensation
+ * then construct it in main.js. Silence skipping, busy-guarding, timing, errors and A4 compensation
  * are handled here.
  */
 export class NoteDetector {
-  constructor(config, mic, { name, everyMs = 120, silenceRms = 0.002, idleRatio = 0 }) {
-    Object.assign(this, { config, mic, name, everyMs, silenceRms, idleRatio });
+  constructor(config, mic, { name, everyMs = 120, silenceRms = 0.002 }) {
+    Object.assign(this, { config, mic, name, everyMs, silenceRms });
     this.info = '';    // short text appended to the status line (e.g. 'background thread, webgl')
-    this.nextAt = 0;   // throttle: with idleRatio>0 the next analysis waits idleRatio x the last one's duration (keeps the UI responsive for main-thread engines)
     this.notes = new Set(); this.ready = false; this.busy = false; this.runs = 0;
     this.setupHelp = ''; this.onStatus = () => {};
   }
@@ -33,12 +32,12 @@ export class NoteDetector {
 
   async _tick() {
     const mic = this.mic;
-    if (this.busy || !this.ready || !mic.ready || mic.filled < mic.buffer.length * .5 || performance.now() < this.nextAt) return;
+    if (this.busy || !this.ready || !mic.ready || mic.filled < mic.buffer.length * .5) return;
     this.busy = true;
     try {
       if (mic.rms(.25) < this.silenceRms) { this.notes = new Set(); return; }   // too quiet: skip the model
       const t0 = performance.now(); this.notes = await this._detect();
-      const ms = performance.now() - t0; this.nextAt = performance.now() + ms * this.idleRatio;
+      const ms = performance.now() - t0;
       if (++this.runs % 10 === 0) this.onStatus(this.status(ms));
     } catch (e) { this.onStatus(this.name + ' error: ' + e.message); }
     finally { this.busy = false; }

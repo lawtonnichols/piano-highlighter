@@ -3,7 +3,6 @@
  * Messages in : {id, type:'init', base, engine, opts} | {id, type:'detect', audio:Float32Array, opts}
  * Messages out: {id, ok:true, info} | {id, ok:true, notes:number[]} | {id, ok:false, error}
  */
-self.window = self;   // some browser libraries expect `window`
 let core = null;
 self.onmessage = async e => {
   const m = e.data;

@@ -9,7 +9,7 @@
 import { Config } from './config.js';
 import { Tuning, KeyLayout } from './music.js';
 import { AudioHub, MicInput } from './mic-input.js';
-import { createDetector, ENGINES } from './detectors/index.js';
+import { BasicPitchDetector } from './detectors/basic-pitch.js';
 import { TuningMeter } from './tuner.js';
 import { PressTracker } from './press-tracker.js';
 import { SampleBank } from './sample-bank.js';
@@ -21,12 +21,12 @@ import { Ui } from './ui.js';
 
 const canvas = document.getElementById('c');
 const config = new Config(), tuning = new Tuning(config), layout = new KeyLayout();
-const hub = new AudioHub(), mic = new MicInput(hub, 4);   // 4 s rolling buffer (engines use the newest 2-3 s)
-const detector = createDetector(config.engine, config, mic), tuner = new TuningMeter(mic, tuning);
+const hub = new AudioHub(), mic = new MicInput(hub);
+const detector = new BasicPitchDetector(config, mic), tuner = new TuningMeter(mic, tuning);
 const bank = new SampleBank(hub);
 const tracker = new PressTracker(), synth = new Synth(hub, tuning, bank), viewport = new Viewport();
 const renderer = new Renderer(canvas, { config, layout, tracker, viewport });
-const ui = new Ui(config, { onStart: () => mic.start(), onResetZoom: () => viewport.reset(), engines: Object.entries(ENGINES).map(([id, e]) => [id, e.label]) });
+const ui = new Ui(config, { onStart: () => mic.start(), onResetZoom: () => viewport.reset() });
 new PointerInput(canvas, {
   renderer, viewport, synth, tracker,
   isHighlightMode: () => ui.highlightMode,

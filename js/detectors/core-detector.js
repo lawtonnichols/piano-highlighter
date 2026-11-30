@@ -1,19 +1,19 @@
 /**
  * core-detector.js — NoteDetector that delegates inference to an engine core (js/engines/<engine>-core.js).
- * Picks WorkerHost (background thread) when allowed (config.useWorker, engine.workerCapable, Worker support),
+ * Picks WorkerHost (background thread) when allowed (config.useWorker and Worker support),
  * and falls back to InlineHost (main thread) if the worker can't start or only gets a slow CPU backend.
- * Options: engine id, name, rate+samples (audio window given to the core), everyMs, idleRatio, workerCapable.
+ * Options: engine id, name, rate+samples (audio window given to the core), everyMs.
  */
 import { NoteDetector } from './note-detector.js';
 import { InlineHost, WorkerHost } from './hosts.js';
 
 export class CoreDetector extends NoteDetector {
-  constructor(config, mic, { engine, rate, samples, workerCapable = true, ...base }) {
+  constructor(config, mic, { engine, rate, samples, ...base }) {
     super(config, mic, base);
-    Object.assign(this, { engine, rate, samples, workerCapable });
+    Object.assign(this, { engine, rate, samples });
   }
   async _load() {
-    const root = new URL('../../', import.meta.url).href, wanted = this.workerCapable && this.config.useWorker && typeof Worker !== 'undefined';
+    const root = new URL('../../', import.meta.url).href, wanted = this.config.useWorker && typeof Worker !== 'undefined';
     let host = null, info = null, why = '';
     if (wanted) {
       try {
