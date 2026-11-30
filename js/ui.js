@@ -52,6 +52,7 @@ export class Ui {
     $('skip').onclick = e => { e.preventDefault(); begin(); };
     addEventListener('keydown', e => { if (e.key === 'Escape') this._closePanels(); });
     const eng = $('eng'); this.cb.engines.forEach(([id, label]) => eng.add(new Option(label, id))); eng.value = c.engine;
+    $('wk').checked = c.useWorker; $('wk').onchange = () => { c.setUseWorker($('wk').checked); location.reload(); };
     eng.onchange = () => { c.setEngine(eng.value); location.reload(); };   // engines bring their own ML libraries, so reload
   }
 
@@ -76,6 +77,7 @@ export class Ui {
 
   // ---- settings panel
   setModelStatus(text) { $('mls').textContent = text; }
+  setSoundStatus(text) { $('sns').textContent = text; }
   /** @param {{note,hz,cents,a4Hint}|null} r reading from TuningMeter */
   showMeter(r) {
     if (!r) { $('big').textContent = '–'; $('hz').textContent = 'Listening for a clear note…'; return; }

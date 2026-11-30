@@ -19,13 +19,17 @@ No build step: plain ES modules, canvas, and TensorFlow.js (loaded from a CDN `<
 | `js/music.js` | `Tuning`, `KeyLayout` | Pure maths: MIDI ↔ Hz using the user's A4, key geometry/hit-testing. |
 | `js/mic-input.js` | `AudioHub`, `MicInput` | One shared `AudioContext`; mic as `analyser` (spectrum) and a rolling raw-sample `buffer`. |
 | `js/detectors/note-detector.js` | `NoteDetector` | **Base class/contract** for engines: timing loop, silence skip, errors, A4-compensated `audioWindow()`. |
-| `js/detectors/basic-pitch.js` | `BasicPitchDetector` | Engine: Spotify Basic Pitch (TF.js). |
-| `js/detectors/onsets-frames.js` | `OnsetsFramesDetector` | Engine: Magenta Onsets and Frames on a sliding window. |
+| `js/detectors/core-detector.js` | `CoreDetector` | `NoteDetector` that delegates inference to an engine *core* via a host (worker preferred, main-thread fallback). |
+| `js/detectors/hosts.js` | `WorkerHost`, `InlineHost` | Where a core runs: background Web Worker (audio transferred) or the page thread. |
+| `js/detectors/basic-pitch.js`, `onsets-frames.js` | `BasicPitchDetector`, `OnsetsFramesDetector` | Thin engine definitions (name, audio window, timing, `workerCapable`). |
+| `js/engines/*-core.js` | – | Classic scripts with the actual inference; run in a Worker or on the page. Contract in `basic-pitch-core.js`. |
+| `js/engines/worker.js`, `common.js` | – | Worker entry/message protocol; shared `loadLib`. |
 | `js/detectors/index.js` | `ENGINES`, `createDetector` | Registry; the settings dropdown is built from it. |
 | `js/script-loader.js` | `loadScript` | Loads a CDN script on demand (engines never share a page). |
 | `js/tuner.js` | `TuningMeter` | Spectrum-peak tuning meter for the settings page only (not used for detection). |
 | `js/press-tracker.js` | `PressTracker` | Merges heard notes, held pointers and afterglow into "is key pressed"; stores trail bars. |
-| `js/synth.js` | `Synth` | Plays a clicked note; `play()` returns `{release()}` (press-down start, damper fade on release). |
+| `js/synth.js` | `Synth` | Plays a clicked note; `play()` returns `{release()}` (press-down start, damper fade on release). Samples if loaded, else oscillators. |
+| `js/sample-bank.js` | `SampleBank` | Loads Salamander Grand Piano mp3s (30 files, CC BY 3.0, hosted for Tone.js) and picks the nearest sample. |
 | `js/viewport.js` | `Viewport` | Zoom/pan state. |
 | `js/renderer.js` | `Renderer` | Canvas drawing (trails, keys, shadows) and `hit(x,y)`. Read-only over app state. |
 | `js/pointer-input.js` | `PointerInput` | Mouse/touch/wheel: play on down, pan, pinch, tap-empty-space. |
@@ -49,7 +53,7 @@ Config (a4, confidence, highlights) is read live by Tuning, Synth, the detector,
 ## Recipes
 - **Add a setting**: field/setter in `config.js` → control in `index.html` → wire in `Ui._wire()`.
 - **Change the look of keys/trails**: `Renderer.draw()` / `_color()` only.
-- **Add a detection engine**: subclass `NoteDetector` (implement `_load()` and `_detect()`; the header comment explains the contract), then add it to `ENGINES` in `detectors/index.js`. Nothing else changes.
+- **Add a detection engine**: write `js/engines/<id>-core.js` (copy the contract from `basic-pitch-core.js`), a small `CoreDetector` subclass in `detectors/`, and register it in `ENGINES` (`detectors/index.js`). Or subclass `NoteDetector` directly for engines that don't need hosts.
 - **New pointer gesture**: `PointerInput` (call new behaviour through constructor callbacks).
 - **Change the sound**: `Synth.play()`.
 
@@ -60,3 +64,6 @@ Config (a4, confidence, highlights) is read live by Tuning, Synth, the detector,
 - Speech/singing can still trigger notes (the model is trained on music). Silence below `SILENCE_RMS` skips the model entirely.
 - `ScriptProcessorNode` is deprecated but used on purpose (works everywhere, no worklet file needed).
 - **Onsets and Frames** is built for whole recordings; here it runs on a sliding 1.5 s window (`WINDOW_S` in `onsets-frames.js`) (slower, more lag than Basic Pitch). Its "confidence" mapping is a heuristic (slider × 0.6 = minimum note velocity). Magenta.js is unmaintained and bundles an old TensorFlow.js, which is why engines load their own libraries and a page runs one engine only.
+- **Web Workers**: Basic Pitch runs in a worker (checkbox in Settings). If the worker can't start, or TF.js only gets its slow CPU backend there, the detector silently falls back to the main thread (the status line says which). Onsets and Frames stays on the main thread because Magenta's API needs `AudioBuffer`, which workers lack; it is throttled (`idleRatio`) instead. Moving it off-thread would mean reimplementing Magenta's mel-spectrogram preprocessing.
+- **Piano sounds** use the Salamander Grand Piano samples (Alexander Holm, CC BY 3.0 — keep the attribution). They stream from tonejs.github.io at startup; offline, the oscillator voice is used.
+- Engine cores must stay classic scripts (no `import`), because Workers load them with `importScripts`.

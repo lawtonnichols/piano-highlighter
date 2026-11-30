@@ -27,8 +27,10 @@
  <small>Play a single note to see how your piano compares. Set A4 to the value shown below so notes are recognized correctly.</small>
  <div id="big">–</div><div id="mt"><div id="nd"></div></div><small id="hz">Listening for a clear note…</small>
  <label>Note detection engine (reloads the page) <select id="eng" style="font:inherit;padding:6px;border-radius:8px;background:#0f1115;color:#e8eaf0;border:1px solid #3a4150;width:100%"></select></label>
+ <label style="display:block;margin:8px 0"><input type="checkbox" id="wk"> Run detection in a background thread (reloads the page)</label>
  <label>Note confidence (higher = fewer stray notes)<input type="range" id="mlth" min="15" max="80"></label>
  <small id="mls">Model not loaded yet.</small>
+ <small id="sns"></small>
 </div>
 <div id="start"><div><p style="max-width:320px;margin:0 auto 20px">Allow the microphone so the app can see which keys you play.</p><button id="go">Start listening</button><p><small><a href="#" id="skip" style="color:#9aa3b5">Continue without microphone</a></small></p></div></div>
 <!-- ML libraries (TensorFlow.js / Magenta) are loaded on demand by the selected detector, see js/detectors/. -->

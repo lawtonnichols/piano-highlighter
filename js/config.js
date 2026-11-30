@@ -11,6 +11,7 @@ export class Config {
   constructor() {
     this.a4 = 440;            // Hz of the piano's A4; used by Tuning, Synth, detector and tuner
     this.engine = 'basic-pitch'; // note-detection engine id (see detectors/index.js); changing it reloads the page
+    this.useWorker = true;       // run detection in a background Web Worker when the engine supports it
     this.confidence = 30;     // 15..80: Basic Pitch note threshold in percent (higher = fewer stray notes)
     this.keyColors = {};      // single-key highlights: {midi: '#hex'}
     this.noteColors = {};     // every-octave highlights: {pitchClass 0..11: '#hex'}
@@ -22,16 +23,18 @@ export class Config {
       if (d.a4) this.a4 = d.a4;
       if (d.th) this.confidence = d.th;
       if (d.eng) this.engine = d.eng;
+      if (d.wk === false) this.useWorker = false;
       Object.assign(this.keyColors, d.k); Object.assign(this.noteColors, d.n);
     } catch (e) { /* storage unavailable or corrupt: keep defaults */ }
   }
   save() {
-    try { localStorage.setItem(Config.STORAGE_KEY, JSON.stringify({ a4: this.a4, th: this.confidence, eng: this.engine, k: this.keyColors, n: this.noteColors })); } catch (e) {}
+    try { localStorage.setItem(Config.STORAGE_KEY, JSON.stringify({ a4: this.a4, th: this.confidence, eng: this.engine, wk: this.useWorker, k: this.keyColors, n: this.noteColors })); } catch (e) {}
   }
   /** @returns {boolean} false if the value was out of range and ignored */
   setA4(v) { if (!(v >= 400 && v <= 480)) return false; this.a4 = v; this.save(); return true; }
   setConfidence(v) { this.confidence = v; this.save(); }
   setEngine(id) { this.engine = id; this.save(); }
+  setUseWorker(v) { this.useWorker = !!v; this.save(); }
 
   /** Highlight colour for a MIDI note, or null. A single-key highlight beats an every-octave one. */
   highlightFor(midi) { return this.keyColors[midi] || this.noteColors[midi % 12] || null; }

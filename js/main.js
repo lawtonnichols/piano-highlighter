@@ -12,6 +12,7 @@ import { AudioHub, MicInput } from './mic-input.js';
 import { createDetector, ENGINES } from './detectors/index.js';
 import { TuningMeter } from './tuner.js';
 import { PressTracker } from './press-tracker.js';
+import { SampleBank } from './sample-bank.js';
 import { Synth } from './synth.js';
 import { Viewport } from './viewport.js';
 import { Renderer } from './renderer.js';
@@ -22,7 +23,8 @@ const canvas = document.getElementById('c');
 const config = new Config(), tuning = new Tuning(config), layout = new KeyLayout();
 const hub = new AudioHub(), mic = new MicInput(hub, 4);   // 4 s rolling buffer (engines use the newest 2-3 s)
 const detector = createDetector(config.engine, config, mic), tuner = new TuningMeter(mic, tuning);
-const tracker = new PressTracker(), synth = new Synth(hub, tuning), viewport = new Viewport();
+const bank = new SampleBank(hub);
+const tracker = new PressTracker(), synth = new Synth(hub, tuning, bank), viewport = new Viewport();
 const renderer = new Renderer(canvas, { config, layout, tracker, viewport });
 const ui = new Ui(config, { onStart: () => mic.start(), onResetZoom: () => viewport.reset(), engines: Object.entries(ENGINES).map(([id, e]) => [id, e.label]) });
 new PointerInput(canvas, {
@@ -33,7 +35,8 @@ new PointerInput(canvas, {
 });
 
 detector.onStatus = t => ui.setModelStatus(t);
-detector.load();
+bank.onStatus = t => ui.setSoundStatus(t);
+detector.load(); bank.load();   // both load in the background; the synth falls back to oscillators until samples arrive
 
 (function frame(now) {
   tracker.update(detector.notes, now);
